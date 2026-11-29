@@ -34,7 +34,9 @@ def is_unsupported(
 
 
 def is_solar_only(device: DeviceBase | None):
-    return isinstance(device, (stream_microinverter.Device, powerstream.Device))
+    return isinstance(
+        device, (stream_microinverter.MicroinverterBase, powerstream.Device)
+    )
 
 
 def device_class_from_sn(sn: str | bytes) -> type[DeviceBase] | None:
