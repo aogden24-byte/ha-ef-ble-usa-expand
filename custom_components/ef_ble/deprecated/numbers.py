@@ -289,7 +289,7 @@ NUMBER_TYPES: list[EcoflowNumberEntityDescription] = [
         ),
         availability_prop="charging_grid_power_limit_enabled",
     ),
-    EcoflowNumberEntityDescription[stream_microinverter.Device](
+    EcoflowNumberEntityDescription[stream_microinverter.MicroinverterBase](
         key="feed_grid_mode_power_limit",
         name="Maximum Output Power",
         device_class=NumberDeviceClass.POWER,

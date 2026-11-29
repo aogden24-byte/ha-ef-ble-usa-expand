@@ -47,16 +47,17 @@ def test_two_input_microinverter_no_longer_claims_the_us_prefix():
 
 def test_two_input_microinverter_does_not_gain_the_extra_inputs():
     """The extra inputs must not leak onto a model that only has two of them"""
-    for name in ("pv_power_3", "pv_voltage_3", "pv_current_3", "pv_power_4"):
+    for name in ("pv_power_2_3", "pv_voltage_2_3", "pv_current_2_3", "pv_power_4"):
         assert not hasattr(stream_microinverter.Device, name)
 
 
-async def test_reports_all_four_pv_inputs(device):
+async def test_reports_the_shared_second_and_third_sockets_as_one_input(device):
     """
-    The US variant exposes four inputs
+    Sockets 2 and 3 share one MPPT stage, which reports through the third socket
 
-    Values follow a capture where the third and fourth sockets carried the panels: the
-    first two read zero while the third and fourth report real power.
+    Values follow a capture with panels on the shared input and the fourth: the second
+    socket's voltage mirrors the third's and its current is noise, while the third
+    carries the pair.
     """
     packet = _display_property_packet(
         pow_get_pv=0.0,
@@ -76,11 +77,21 @@ async def test_reports_all_four_pv_inputs(device):
     assert await device.data_parse(packet)
 
     assert device.pv_power_1 == 0.0
-    assert device.pv_power_2 == 0.56
-    assert device.pv_power_3 == 204.56
+    assert device.pv_power_2_3 == 204.56
+    assert device.pv_voltage_2_3 == 28.9
+    assert device.pv_current_2_3 == 7.08
     assert device.pv_power_4 == 100.35
-
-    assert device.pv_voltage_3 == 28.9
-    assert device.pv_current_3 == 7.08
     assert device.pv_voltage_4 == 29.1
     assert device.pv_current_4 == 3.45
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        f"{kind}_{n}"
+        for kind in ("pv_power", "pv_voltage", "pv_current")
+        for n in (2, 3)
+    ],
+)
+def test_does_not_expose_the_shared_sockets_separately(name):
+    assert not hasattr(stream_microinverter_us.Device, name)

@@ -19,19 +19,20 @@ class GridStatus(IntFieldValue):
     FEED_GRID = 3
 
 
-class Device(DeviceBase, ProtobufProps):
-    """STREAM Microinverter"""
+class MicroinverterBase(DeviceBase, ProtobufProps):
+    """
+    State and controls shared by every STREAM microinverter
 
-    SN_PREFIX = (b"BK01", b"BK02")
+    The PV inputs past the first are declared by each model, because they are not wired
+    the same way on every SKU.
+    """
+
+    SN_PREFIX: tuple[bytes, ...] = ()
     NAME_PREFIX = "EF-BK"
 
     pv_power_1 = pb_field(pb.pow_get_pv, pround(2))
     pv_voltage_1 = pb_field(pb.plug_in_info_pv_vol, pround(1))
     pv_current_1 = pb_field(pb.plug_in_info_pv_amp, pround(2))
-
-    pv_power_2 = pb_field(pb.pow_get_pv2, pround(2))
-    pv_voltage_2 = pb_field(pb.plug_in_info_pv2_vol, pround(1))
-    pv_current_2 = pb_field(pb.plug_in_info_pv2_amp, pround(2))
 
     grid_power = pb_field(pb.grid_connection_power)
     grid_voltage = pb_field(pb.grid_connection_vol, pround(2))
@@ -91,3 +92,13 @@ class Device(DeviceBase, ProtobufProps):
             bk_series_pb2.ConfigWrite(cfg_feed_grid_mode_pow_limit=power)
         )
         return True
+
+
+class Device(MicroinverterBase):
+    """STREAM Microinverter"""
+
+    SN_PREFIX = (b"BK01", b"BK02")
+
+    pv_power_2 = pb_field(pb.pow_get_pv2, pround(2))
+    pv_voltage_2 = pb_field(pb.plug_in_info_pv2_vol, pround(1))
+    pv_current_2 = pb_field(pb.plug_in_info_pv2_amp, pround(2))

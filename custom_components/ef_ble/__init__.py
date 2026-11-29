@@ -53,6 +53,7 @@ from .eflib.connection import (
     ConnectionTimeout,
     MaxConnectionAttemptsReached,
 )
+from .eflib.devices import stream_microinverter_us
 from .eflib.exceptions import AuthErrors, UnsupportedBluetoothProtocol
 from .eflib.logging_util import ConnectionLog
 from .issues import create_charging_minimum_issue
@@ -296,7 +297,48 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             create_charging_minimum_issue(hass, config_entry)
             hass.config_entries.async_update_entry(config_entry, minor_version=3)
 
+        if config_entry.minor_version < 4:
+            _migrate_stream_us_combined_pv_input(hass, config_entry)
+            hass.config_entries.async_update_entry(config_entry, minor_version=4)
+
     return True
+
+
+_STREAM_US_COMBINED_PV_KEYS = ("pv_power", "pv_voltage", "pv_current")
+
+
+def _migrate_stream_us_combined_pv_input(
+    hass: HomeAssistant, config_entry: ConfigEntry
+) -> None:
+    """
+    Carry the US STREAM Microinverter's third-input entities over to the combined input
+
+    Sockets 2 and 3 of that model share one MPPT stage, and the third socket's fields
+    always carried the pair. Those fields are now exposed under `_2_3` keys, so the old
+    `_3` entities are moved there to keep their history.
+    """
+    device_entry = async_get_device(
+        dr.async_get(hass),
+        identifiers={(DOMAIN, config_entry.data.get(CONF_ADDRESS))},
+        config_entry_id=config_entry.entry_id,
+    )
+    if device_entry is None or device_entry.serial_number is None:
+        return
+
+    serial_number = device_entry.serial_number
+    if eflib.device_class_from_sn(serial_number) is not stream_microinverter_us.Device:
+        return
+
+    entity_reg = er.async_get(hass)
+    for key in _STREAM_US_COMBINED_PV_KEYS:
+        old_unique_id = f"ef_{serial_number}_{key}_3"
+        new_unique_id = f"ef_{serial_number}_{key}_2_3"
+        entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, old_unique_id)
+        if entity_id is None:
+            continue
+        if entity_reg.async_get_entity_id("sensor", DOMAIN, new_unique_id) is not None:
+            continue
+        entity_reg.async_update_entity(entity_id, new_unique_id=new_unique_id)
 
 
 def _register_reappear_callback(
