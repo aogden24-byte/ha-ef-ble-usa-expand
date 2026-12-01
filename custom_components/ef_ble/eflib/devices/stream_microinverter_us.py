@@ -1,4 +1,7 @@
-from ..props import pb_field
+from google.protobuf import unknown_fields
+
+from ..pb import bk_series_pb2
+from ..props import Field, pb_field
 from ..props.transforms import pround
 from . import stream_microinverter
 
@@ -29,3 +32,13 @@ class Device(stream_microinverter.MicroinverterBase):
     pv_power_4 = pb_field(pb.pow_get_pv4, pround(2))
     pv_voltage_4 = pb_field(pb.plug_in_info_pv4_vol, pround(1))
     pv_current_4 = pb_field(pb.plug_in_info_pv4_amp, pround(2))
+
+    # Undeclared field 371 of `DisplayPropertyUpload`: a whole-degree reading that
+    # tracks the unit's internal temperature (the firmware derates above ~120 C).
+    internal_temperature = Field[int]()
+
+    def _parse_unmapped_display_fields(self, payload: bytes) -> None:
+        message = bk_series_pb2.DisplayPropertyUpload.FromString(payload)
+        for field in unknown_fields.UnknownFieldSet(message):
+            if field.field_number == 371:
+                self.internal_temperature = field.data

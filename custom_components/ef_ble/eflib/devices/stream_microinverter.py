@@ -57,6 +57,7 @@ class MicroinverterBase(DeviceBase, ProtobufProps):
 
         if packet.src == 0x02 and packet.cmd_set == 0xFE and packet.cmd_id == 0x15:
             self.update_from_bytes(bk_series_pb2.DisplayPropertyUpload, packet.payload)
+            self._parse_unmapped_display_fields(packet.payload)
             processed = True
 
         for field_name in self.updated_fields:
@@ -64,6 +65,9 @@ class MicroinverterBase(DeviceBase, ProtobufProps):
             self.update_state(field_name, getattr(self, field_name))
 
         return processed
+
+    def _parse_unmapped_display_fields(self, payload: bytes) -> None:
+        """Read fields this model sends that `DisplayPropertyUpload` does not declare"""
 
     async def _send_config_packet(self, message: bk_series_pb2.ConfigWrite):
         message.cfg_utc_time = round(time.time())

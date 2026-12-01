@@ -975,6 +975,8 @@ _SENSORS: Final[dict[str, SensorEntityDescription]] = {
         indexed_range=range(1, 3),
     ),
     "llc_temperature": temperature(),
+    # STREAM Microinverter (US)
+    "internal_temperature": temperature(),
     # PowerPulse EV
     "ac_plug_state": enum(options=powerpulse_ev.AcPlugState),
     # unsupported
