@@ -95,3 +95,15 @@ async def test_reports_the_shared_second_and_third_sockets_as_one_input(device):
 )
 def test_does_not_expose_the_shared_sockets_separately(name):
     assert not hasattr(stream_microinverter_us.Device, name)
+
+
+async def test_reads_internal_temperature_from_undeclared_field(device):
+    """Field 371 is not in the proto; this payload is a real US unit's display upload"""
+    payload = bytes.fromhex("cd16713da64098171ae5175c8ff441ed17560e2d3ec820b009")
+
+    assert await device.data_parse(
+        Packet(0x02, 0x21, 0xFE, 0x15, payload, 0x01, 0x01, 0x03)
+    )
+
+    assert device.internal_temperature == 26
+    assert device.pv_power_1 == 5.2
